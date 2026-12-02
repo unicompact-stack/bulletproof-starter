@@ -129,7 +129,7 @@ footer{padding:30px 0 40px;color:var(--muted);font-size:13px;text-align:center}
   <!-- HERO -->
   <section class="hero" id="hero">
     <div class="hero-main">
-      <div style="display:inline-flex;gap:8px;align-items:center;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.15);border-radius:999px;padding:6px 10px;font:700 11px Manrope;letter-spacing:.08em">БЛОК 1 + 2 + 3 • СОЛО-ТРЕНИРОВКИ</div>
+      <div style="display:inline-flex;gap:8px;align-items:center;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.15);border-radius:999px;padding:6px 10px;font:700 11px Manrope;letter-spacing:.08em">ЯДРО КУРСА — 7 УПРАЖНЕНИЙ • 15 МИН/ДЕНЬ</div>
       <h1>Говори без пауз.<br>Управляй диалогом.</h1>
       <p>Одна тренировка = 15 минут. Открыл → прочитал → нажал таймер → говоришь вслух. Без партнёра, без стеснения. Основа — Джонстон, Кантиль, Карнеги, Роджерс, Арон. 30 упражнений с таймером.</p>
       <div class="hero-cta">
@@ -187,8 +187,8 @@ footer{padding:30px 0 40px;color:var(--muted);font-size:13px;text-align:center}
   <section id="tab-library" style="display:none">
     <div style="display:flex;align-items:end;justify-content:space-between;gap:12px;flex-wrap:wrap">
       <div>
-        <h2 style="margin:18px 0 4px;font-size:26px;letter-spacing:-.03em">Библиотека упражнений — 30 штук</h2>
-        <p style="margin:0;color:var(--muted);font-size:14px">Сначала много — потом сократим. Источник указан у каждого, чтобы ты видел откуда взялось и мог углубиться.</p>
+        <h2 style="margin:18px 0 4px;font-size:26px;letter-spacing:-.03em">Библиотека упражнений — 31 штука <span style='background:#FF3B30;color:#fff;padding:2px 8px;border-radius:999px;font:700 11px Manrope;margin-left:8px'>ЯДРО 7 — даёт 80% результата</span></h2>
+        <p style="margin:0;color:var(--muted);font-size:14px">Я оставил 31, но выделил <b>Ядро 7</b> — делай только его 14 дней. Остальное — по желанию, когда ядро станет лёгким. Так ты точно не бросишь.</p>
       </div>
       <div style="font:600 12px JetBrains Mono;color:var(--muted)">СОЛО-АДАПТАЦИЯ • ТАЙМЕР • СЛУЧАЙНЫЕ СЛОВА</div>
     </div>
@@ -304,6 +304,8 @@ const exercises = [
   {id:'e30', block:'Блок 3', badge:'b3', time:'2 мин', diff:'★☆☆', title:'Невербальный коннект', desc:'Кивки, взгляд, пауза — без них слова пустые.', source:'Кантиль Метасообщение + Мехрабиан 7-38-55', steps:'<b>Шаг 1:</b> Перед зеркалом 60 сек говори и держи контакт глаз 70%.<br><b>Шаг 2:</b> Добавь лёгкие кивки каждый 5 сек и паузу 1 сек после фразы собеседника.<br><b>Проверка:</b> Запиши видео — видишь ли доброжелательность?', example:'Тело говорит громче слов.', w:'ЗЕРКАЛО'},
 ];
 
+  {id:'e31', block:'Блок 1', badge:'b1', time:'2 мин', diff:'★★☆', title:'Генератор тем с деревом ⭐ ЯДРО', desc:'10 тем за 2 мин на одно слово + дерево (тема в теме). Главный генератор из файла.', source:'Базовые навыки Ур.1 (файл) + Джонстон', steps:'<b>Шаг 1:</b> Слово СНЕГ.<br><b>Шаг 2:</b> Быстро наговори 10 тем: «играть в снежки, белый город, хруст снега...»<br><b>Шаг 3 — Дерево:</b> Возьми тему «играть в снежки» и внутри неё ещё 3: «в детстве играли, в фильме играли, друзья на курорте играли».<br><b>Зачёт файла:</b> 10 тем за 2 мин с деревом. Соло — на диктофон.', example:'Это и есть тренировка ассоциаций — без неё бредогенератор не пойдёт.', w:'СНЕГ'},
+
 const wordsEasy = ["ЧАЙ","КОТ","ОКНО","ДОМ","ЛЕТО","СНЕГ","МУЗЫКА","КНИГА","ДОРОГА","КОФЕ"];
 const wordsMed = ["ХОЛОДИЛЬНИК","ЧЕМОДАН","СВАДЬБА","РЕМОНТ","ПЕРЕЕЗД","СОСЕДИ","МАГАЗИН","АЭРОПОРТ"];
 const wordsHard = ["КАРБЮРАТОР","ПОМАДА","НАРАЩИВАНИЕ РЕСНИЦ","КВАНТОВЫЙ","ИПОТЕКА","БЮРОКРАТИЯ","ЭКЗИСТЕНЦИАЛИЗМ"];
@@ -320,30 +322,38 @@ const videos = [
   {t:'Станиславский — метод физических действий (разбор)', d:'Коротко про «вижу-слышу-чувствую» и метасообщение — откуда взялись истории в настоящем.', q:'Станиславский предлагаемые обстоятельства разбор'},
 ];
 
-let currentId=null, timer=null, remain=60, total=60, running=false, todayIds=['e1','e8','e23','e15'];
+const coreIds=['e1','e31','e8','e15','e24','e26','e27'];
+let currentId=null, timer=null, remain=60, total=60, running=false, todayIds=['e1','e31','e8','e15'];
 
 function renderFilters(){
-  const cats=['Все','Блок 1','Блок 2','Блок 3'];
+  const cats=['Ядро (7)','Все','Блок 1','Блок 2','Блок 3'];
   const f=document.getElementById('filters');
-  f.innerHTML=cats.map(c=>`<button data-cat="${c}" class="${c==='Все'?'on':''}">${c}</button>`).join('');
+  f.innerHTML=cats.map(c=>`<button data-cat="${c}" class="${c==='Ядро (7)'?'on':''}">${c}</button>`).join('');
   f.querySelectorAll('button').forEach(b=>b.onclick=()=>{
     f.querySelectorAll('button').forEach(x=>x.classList.remove('on'));
     b.classList.add('on');
     renderGrid(b.dataset.cat);
   });
+  // default show Ядро
+  renderGrid('Ядро (7)');
 }
-function renderGrid(cat='Все'){
+function renderGrid(cat='Ядро (7)'){
   const grid=document.getElementById('grid');
-  const list = cat==='Все'? exercises : exercises.filter(e=>e.block===cat);
-  grid.innerHTML = list.map(e=>`
+  let list;
+  if(cat==='Ядро (7)') list = exercises.filter(e=>coreIds.includes(e.id));
+  else if(cat==='Все') list = exercises;
+  else list = exercises.filter(e=>e.block===cat);
+  // show banner
+  const banner = cat==='Ядро (7)' ? `<div style="grid-column:1/-1;background:#141310;color:#fff;border-radius:16px;padding:14px 16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap"><div style="font:800 13px Manrope">⭐ ЯДРО КУРСА — делай только это 14 дней</div><div style="font:500 13px Manrope;color:#CFCAC0">7 упражнений дают 80% результата. Остальные 24 — в «Все» по желанию, когда ядро станет лёгким.</div><button class="btn btn-ghost" style="margin-left:auto" onclick="renderGrid('Все'); document.querySelectorAll('#filters button').forEach(b=>{b.classList.toggle('on', b.dataset.cat==='Все')})">Показать все 31 →</button></div>` : (cat==='Все' ? `<div style="grid-column:1/-1;background:#FFF3E0;border:1px solid #FFD9A0;border-radius:16px;padding:12px 14px;font:500 13px Manrope;color:#7A4A00">🔓 Показана вся библиотека (31). Для старта вернись на <b>Ядро (7)</b> — не распыляйся.</div>` : '');
+  grid.innerHTML = banner + list.map(e=>{ const isCore=coreIds.includes(e.id); return `
     <div class="card">
-      <div class="card-top"><span class="badge ${e.badge}">${e.block} • ${e.source.split(' ')[0]}</span><span style="font:600 12px JetBrains Mono;color:var(--muted)">${e.time} • ${e.diff}</span></div>
+      <div class="card-top"><span class="badge ${e.badge}">${e.block} • ${e.source.split(' ')[0]}</span>${isCore?'<span style="background:#FF3B30;color:#fff;font:700 10px Manrope;padding:4px 7px;border-radius:999px">ЯДРО</span>':''}<span style="font:600 12px JetBrains Mono;color:var(--muted)">${e.time} • ${e.diff}</span></div>
       <h3>${e.title}</h3>
       <p>${e.desc}</p>
       <div class="card-meta"><span>📚 ${e.source}</span></div>
       <div class="card-actions"><button class="btn btn-primary" onclick="openTrainer('${e.id}')">▶ Тренировать</button><button class="btn btn-ghost" onclick="openTrainer('${e.id}',true)">Читать</button></div>
     </div>
-  `).join('');
+  `}).join('');
 }
 function renderToday(){
   const c=document.getElementById('todaySteps');
