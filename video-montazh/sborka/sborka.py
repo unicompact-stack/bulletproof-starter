@@ -191,6 +191,10 @@ def build(plan, out_path, workdir, music_path=None, gain_db=0.0, demo=False, bas
         speed = float(s.get("speed", 1.0))
         src_dur = dur * speed
         zoom = float(s.get("zoom", 0) or 0)
+        # «как в кино»: общий стиль + возможная поправка на конкретный кадр
+        L = dict(look)
+        if s.get("brighten") is not None:
+            L["brighten"] = float(s.get("brighten") or 0)
         is_img = info["vcodec"] in ("png", "mjpeg", "jpeg", "webp", "bmp")
 
         # входные потоки
@@ -215,28 +219,32 @@ def build(plan, out_path, workdir, music_path=None, gain_db=0.0, demo=False, bas
             steps.append(
                 f"zoompan=z='1+{num(z)}*min(on/{n_frames},1)':"
                 f"x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=1:s={W}x{H}:fps={fps}")
+            steps.append("setsar=1")  # zoompan ставит SAR 10240:10239 — ломает concat
         if speed != 1.0:
             steps.append(f"setpts=PTS/{num(speed)}")
             if zoom:
                 steps.append(f"fps={fps}")
         lh = 0
-        if look.get("letterbox"):
+        if L.get("letterbox"):
             lh = int(round(H * (1 - 1 / look["letterbox"]) / 2 / 2)) * 2
             steps.append(f"drawbox=x=0:y=0:w=iw:h={lh}:color=black:t=fill")
             steps.append(f"drawbox=x=0:y={H - lh}:w=iw:h={lh}:color=black:t=fill")
-        if look.get("warm"):
+        if L.get("warm"):
             wv = float(look["warm"])
             steps.append(f"colorchannelmixer=rr={1+wv*0.18:.3f}:gg={1+wv*0.06:.3f}:bb={1-wv*0.14:.3f}")
             steps.append(f"eq=saturation={1-wv*0.18:.3f}:contrast={1+wv*0.06:.3f}")
-        if look.get("brighten"):
-            bv = float(look["brighten"])
+        if L.get("brighten"):
+            bv = float(L["brighten"])
             steps.append(f"eq=brightness={bv*0.18:.3f}:contrast={1+bv*0.08:.3f}")
-        if look.get("vignette"):
-            steps.append(f"vignette=angle=PI/{num(look['vignette'])}")
-        if look.get("grain"):
-            steps.append(f"noise=alls={num(look['grain'])}:allf=t+u")
+        if L.get("vignette"):
+            steps.append(f"vignette=angle=PI/{num(L['vignette'])}")
+        if L.get("grain"):
+            steps.append(f"noise=alls={num(L['grain'])}:allf=t+u")
         steps.append(f"trim=duration={num(dur)},setpts=PTS-STARTPTS")
         steps.append("format=yuv420p")
+        # единый таймбаз у всех кадров (иначе zoompan даёт 1/1000000 и пары concat/xfade ругаются)
+        steps.append("settb=AVTB")
+        steps.append(f"setpts=round(PTS*{fps}/1000000)*1000000/{fps}")
         fc.append(",".join(steps) + f"[s{k}]")
 
         # аудио кадра
@@ -275,7 +283,8 @@ def build(plan, out_path, workdir, music_path=None, gain_db=0.0, demo=False, bas
         if kind in ("fade", "dissolve", "flash") and durs[i] > td + 0.2 and cur_len > td + 0.2:
             off = max(0.0, cur_len - td)
             xkind = "fadewhite" if kind == "flash" else "fade"
-            fc.append(f"[{cur_v}][{nxt_v}]xfade=transition={xkind}:duration={num(td)}:offset={num(off)}[x{i}]")
+            fc.append(f"[{cur_v}][{nxt_v}]xfade=transition={xkind}:duration={num(td)}:offset={num(off)}[xf{i}]")
+            fc.append(f"[xf{i}]settb=AVTB[x{i}]")
             cur_v = f"x{i}"
             cur_len = cur_len + durs[i] - td
             if cur_a and nxt_a:

@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ИИ-режиссёр — из телефонных клипов в ролик</title>
+<style>
+  :root { --bg:#f6f5f2; --card:#fff; --ink:#1c1b19; --muted:#6b675e; --line:#e4e1d9; --acc:#d94f30; --ok:#1f7a4d; --err:#b3261e; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+         background:var(--bg); color:var(--ink); line-height:1.5; -webkit-font-smoothing:antialiased; }
+  header { background:#1c1b19; color:#faf9f6; padding:22px 20px; }
+  header .wrap { max-width:960px; margin:0 auto; display:flex; align-items:baseline; gap:14px; flex-wrap:wrap; }
+  header h1 { margin:0; font-size:24px; letter-spacing:-.02em; }
+  header .sub { opacity:.75; font-size:14px; }
+  .wrap { max-width:960px; margin:0 auto; padding:22px 16px 70px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:18px 20px; margin:14px 0; }
+  .step { display:flex; gap:10px; align-items:center; margin:0 0 10px; }
+  .num { width:28px; height:28px; border-radius:50%; background:var(--acc); color:#fff; display:flex; align-items:center;
+         justify-content:center; font-weight:700; font-size:14px; flex:none; }
+  .step h2 { margin:0; font-size:18px; letter-spacing:-.01em; }
+  .muted { color:var(--muted); font-size:14px; }
+  .drop { border:2px dashed #cfcbc0; border-radius:12px; padding:26px 16px; text-align:center; cursor:pointer;
+          transition:.15s; background:#fcfbf9; }
+  .drop.hover { border-color:var(--acc); background:#fff7f4; }
+  .drop b { color:var(--acc); }
+  .files { list-style:none; padding:0; margin:12px 0 0; }
+  .files li { display:flex; gap:10px; align-items:center; padding:8px 10px; border:1px solid var(--line); border-radius:10px; margin:6px 0; flex-wrap:wrap; }
+  .files .name { font-weight:600; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; max-width:340px; }
+  .badge { font-size:12px; padding:2px 8px; border-radius:99px; background:#efede7; color:#4c483f; white-space:nowrap; }
+  .badge.dark { background:#3a3427; color:#ffe6a8; }
+  .badge.audio { background:#e6f0ea; color:var(--ok); }
+  .x { margin-left:auto; border:none; background:none; color:var(--muted); cursor:pointer; font-size:18px; padding:0 6px; }
+  .x:hover { color:var(--err); }
+  .row { display:flex; gap:14px; flex-wrap:wrap; align-items:center; }
+  .field { display:flex; flex-direction:column; gap:4px; margin:8px 0; min-width:180px; flex:1; }
+  .field label { font-size:13px; color:var(--muted); }
+  input[type=text], select, textarea { font:inherit; padding:9px 11px; border:1px solid #cfcbc0; border-radius:9px; background:#fff; color:var(--ink); width:100%; }
+  textarea { font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:12.5px; line-height:1.45; }
+  .chips { display:flex; gap:8px; flex-wrap:wrap; }
+  .chip { border:1px solid #cfcbc0; border-radius:99px; padding:6px 14px; cursor:pointer; font-size:14px; background:#fff; user-select:none; }
+  .chip input { display:none; }
+  .chip.on { background:#1c1b19; color:#fff; border-color:#1c1b19; }
+  .checks { display:flex; gap:16px; flex-wrap:wrap; font-size:14px; margin-top:6px; }
+  .checks label { display:flex; gap:6px; align-items:center; cursor:pointer; }
+  button.primary { background:var(--acc); color:#fff; border:none; border-radius:10px; padding:11px 20px; font:inherit; font-weight:700; cursor:pointer; }
+  button.primary:disabled { opacity:.45; cursor:default; }
+  button.ghost { background:#fff; border:1px solid #cfcbc0; border-radius:10px; padding:9px 16px; font:inherit; cursor:pointer; }
+  .bars { display:flex; gap:8px; align-items:flex-end; height:64px; margin:8px 0 4px; }
+  .bars div { background:#e9e5dc; border-radius:4px 4px 0 0; width:26px; }
+  table { width:100%; border-collapse:collapse; font-size:14px; }
+  th, td { text-align:left; padding:7px 8px; border-bottom:1px solid var(--line); }
+  th { color:var(--muted); font-weight:600; font-size:12.5px; text-transform:uppercase; letter-spacing:.03em; }
+  td.num, th.num { text-align:right; font-variant-numeric:tabular-nums; }
+  .notes { margin:8px 0 0; padding-left:18px; color:#5a4a22; font-size:14px; }
+  .notes li { margin:3px 0; }
+  .err { background:#fdecea; border:1px solid #f3b8b2; color:var(--err); padding:10px 14px; border-radius:10px; margin:10px 0; white-space:pre-wrap; }
+  .ok { color:var(--ok); font-weight:600; }
+  details { margin-top:10px; }
+  details summary { cursor:pointer; color:var(--muted); font-size:14px; }
+  video { width:100%; max-width:300px; border-radius:14px; background:#000; display:block; }
+  .result { display:flex; gap:18px; flex-wrap:wrap; align-items:flex-start; }
+  .total { font-weight:700; margin-top:8px; }
+  .hidden { display:none !important; }
+  a.dl { color:var(--acc); font-weight:600; }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <h1>🎬 ИИ-режиссёр</h1>
+    <div class="sub">загрузил телефонные клипы → получил монтажный лист → готовый ролик 9:16</div>
+  </div>
+</header>
+<div class="wrap">
+
+  <div class="card">
+    <div class="step"><div class="num">1</div><h2>Загрузи клипы (и музыку, если есть)</h2></div>
+    <div class="muted">MP4 / MOV / JPG / PNG — с телефона как есть. Музыка: MP3 / WAV / M4A. Всё обрабатывается здесь, никуда не отправляется.</div>
+    <div class="drop" id="drop">
+      <div>Перетащи файлы сюда или <b>выбери на компьютере</b></div>
+      <div class="muted" id="dropHint">несколько файлов сразу — это нормально</div>
+      <input type="file" id="fileInput" multiple accept="video/*,audio/*,image/*" class="hidden">
+    </div>
+    <div id="uploadStatus" class="muted"></div>
+    <ul class="files" id="fileList"></ul>
+  </div>
+
+  <div class="card" id="goalCard">
+    <div class="step"><div class="num">2</div><h2>Расскажи, какой хочешь ролик</h2></div>
+    <div class="row">
+      <div class="field" style="flex:2">
+        <label>Стиль</label>
+        <div class="chips" id="styleChips">
+          <label class="chip on"><input type="radio" name="style" value="newyear" checked>🎄 Новый год</label>
+          <label class="chip"><input type="radio" name="style" value="cinema">🎞 «Как в кино»</label>
+          <label class="chip"><input type="radio" name="style" value="warm">☀️ Тёплый</label>
+          <label class="chip"><input type="radio" name="style" value="none">Без стиля</label>
+        </div>
+      </div>
+      <div class="field" style="flex:1">
+        <label>Длительность</label>
+        <select id="duration">
+          <option value="20" selected>20 секунд</option>
+          <option value="15">15 секунд</option>
+          <option value="30">30 секунд</option>
+          <option value="0">Авто (сколько есть)</option>
+        </select>
+      </div>
+      <div class="field" style="flex:1">
+        <label>Настроение</label>
+        <select id="mood">
+          <option value="warm" selected>Тёплое</option>
+          <option value="fun">Задорное</option>
+          <option value="calm">Спокойное</option>
+        </select>
+      </div>
+    </div>
+    <div class="row">
+      <div class="field" style="flex:1">
+        <label>Текст в начале (хук) — можно пусто</label>
+        <input type="text" id="hookText" placeholder="Так начинается наш Новый год" maxlength="70">
+      </div>
+      <div class="field" style="flex:1">
+        <label>Текст в конце — можно пусто</label>
+        <input type="text" id="finalText" placeholder="С Новым годом!" maxlength="40">
+      </div>
+    </div>
+    <div class="checks">
+      <label><input type="checkbox" id="optLetterbox" checked> полосы «как в кино»</label>
+      <label><input type="checkbox" id="optGrain" checked> зерно</label>
+      <label><input type="checkbox" id="optZoom" checked> медленный зум</label>
+      <label><input type="checkbox" id="optWarm" checked> тёплый цвет</label>
+    </div>
+    <div style="margin-top:14px">
+      <button class="primary" id="btnPlan" disabled>Получить монтажный лист</button>
+      <span class="muted" id="planHint" style="margin-left:10px">сначала загрузи хотя бы один клип</span>
+    </div>
+    <div id="planError"></div>
+  </div>
+
+  <div class="card hidden" id="planCard">
+    <div class="step"><div class="num">3</div><h2>Монтажный лист</h2></div>
+    <div class="muted" id="planSummary"></div>
+    <div class="bars" id="bars"></div>
+    <table>
+      <thead><tr>
+        <th>#</th><th>Клип</th><th class="num">Сек.</th><th class="num">Длит.</th>
+        <th>Переход</th><th>Добавить</th>
+      </tr></thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <div class="total" id="totalLine"></div>
+    <ul class="notes" id="notes"></ul>
+    <details>
+      <summary>Показать JSON листа (можно править руками)</summary>
+      <textarea id="planJson" rows="12" spellcheck="false"></textarea>
+      <div class="muted">После правки нажми «Собрать ролик» ещё раз.</div>
+    </details>
+    <div style="margin-top:14px">
+      <button class="primary" id="btnRender">Собрать ролик</button>
+      <span class="muted" id="renderStatus" style="margin-left:10px"></span>
+    </div>
+    <div id="renderError"></div>
+  </div>
+
+  <div class="card hidden" id="resultCard">
+    <div class="step"><div class="num">4</div><h2>Готово</h2></div>
+    <div class="result">
+      <div>
+        <video id="resultVideo" controls playsinline></video>
+        <div style="margin-top:10px"><a class="dl" id="downloadLink" download>Скачать MP4</a></div>
+      </div>
+      <div class="muted" id="resultInfo" style="flex:1; min-width:220px"></div>
+    </div>
+  </div>
+
+  <div class="muted" style="margin-top:26px">
+    Бесплатно, локально, без API-ключей: Flask + sborka.py (ffmpeg) + ваши файлы. Ничего не уходит в интернет.
+  </div>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const state = { videos: [], audio: null, plan: null, busy: false };
+
+function esc(s){ return String(s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+function fmtSec(x){ return (Math.round(x*10)/10).toFixed(1).replace('.', ',').replace(',0', ''); }
+
+// ---- загрузка ----
+$('drop').onclick = () => $('fileInput').click();
+$('fileInput').onchange = (e) => uploadFiles(e.target.files);
+['dragover','dragenter'].forEach(ev => $('drop').addEventListener(ev, e => { e.preventDefault(); $('drop').classList.add('hover'); }));
+['dragleave','drop'].forEach(ev => $('drop').addEventListener(ev, e => { e.preventDefault(); $('drop').classList.remove('hover'); }));
+$('drop').addEventListener('drop', e => uploadFiles(e.dataTransfer.files));
+
+async function uploadFiles(list){
+  if (!list || !list.length) return;
+  const fd = new FormData();
+  for (const f of list) fd.append('files', f);
+  $('uploadStatus').textContent = 'Загружаю…';
+  try {
+    const r = await fetch('/api/upload', { method:'POST', body: fd });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error || 'Ошибка загрузки');
+    for (const f of d.files) {
+      if (f.error) { alert(f.title + ': ' + f.error); continue; }
+      if (f.kind === 'audio') { state.audio = f; }
+      else state.videos.push(f);
+    }
+    $('uploadStatus').textContent = '';
+    renderFiles(); syncButtons();
+  } catch(e) { $('uploadStatus').textContent = ''; alert(e.message); }
+  $('fileInput').value = '';
+}
+
+function renderFiles(){
+  const ul = $('fileList'); ul.innerHTML = '';
+  const all = state.videos.concat(state.audio ? [state.audio] : []);
+  for (const f of all){
+    const li = document.createElement('li');
+    const isA = f.kind === 'audio';
+    let badges = '';
+    if (isA) badges += '<span class="badge audio">музыка</span>';
+    else {
+      badges += '<span class="badge">' + fmtSec(f.dur) + ' с</span>';
+      badges += '<span class="badge">' + (f.w > f.h ? '16:9' : '9:16') + '</span>';
+      if (f.bright !== null && f.bright !== undefined && f.bright < 60) badges += '<span class="badge dark">тёмный</span>';
+      if (!f.audio) badges += '<span class="badge">без звука</span>';
+    }
+    li.innerHTML = '<span class="name">' + esc(f.title || f.name) + '</span>' + badges +
+      '<button class="x" title="Убрать">✕</button>';
+    li.querySelector('.x').onclick = () => {
+      if (isA) state.audio = null; else state.videos = state.videos.filter(v => v.id !== f.id);
+      renderFiles(); syncButtons();
+    };
+    ul.appendChild(li);
+  }
+}
+
+function syncButtons(){
+  const n = state.videos.length;
+  $('btnPlan').disabled = n === 0 || state.busy;
+  $('planHint').textContent = n === 0 ? 'сначала загрузи хотя бы один клип'
+                     : (n === 1 ? 'загружен 1 клип' : 'загружено клипов: ' + n);
+  $('dropHint').textContent = n ? 'клипов: ' + n + (state.audio ? ' · музыка есть' : ' · музыки пока нет') : 'несколько файлов сразу — это нормально';
+}
+
+// чипы стиля
+document.querySelectorAll('#styleChips .chip').forEach(ch => {
+  ch.onclick = () => {
+    document.querySelectorAll('#styleChips .chip').forEach(x => x.classList.remove('on'));
+    ch.classList.add('on'); ch.querySelector('input').checked = true;
+  };
+});
+
+function getGoal(){
+  return {
+    title: (state.videos[0] ? state.videos[0].title : 'Ролик'),
+    duration: parseFloat($('duration').value),
+    style: document.querySelector('input[name=style]:checked').value,
+    mood: $('mood').value,
+    hook_text: $('hookText').value.trim(),
+    final_text: $('finalText').value.trim()
+  };
+}
+function getOptions(){
+  return {
+    letterbox: $('optLetterbox').checked,
+    grain: $('optGrain').checked,
+    zoom: $('optZoom').checked,
+    warm: $('optWarm').checked
+  };
+}
+
+// ---- монтажный лист ----
+$('btnPlan').onclick = async () => {
+  $('planError').innerHTML = '';
+  const files = state.videos.map(v => ({ id: v.id, kind: 'video' }));
+  if (state.audio) files.push({ id: state.audio.id, kind: 'audio' });
+  try {
+    const r = await fetch('/api/plan', { method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ files, goal: getGoal(), options: getOptions() }) });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error || 'Не получилось составить лист');
+    showPlan(d);
+  } catch(e) { $('planError').innerHTML = '<div class="err">' + esc(e.message) + '</div>'; }
+};
+
+function showPlan(d){
+  state.plan = d.plan;
+  $('planCard').classList.remove('hidden');
+  $('resultCard').classList.add('hidden');
+  const rows = d.rows;
+  const tr = d.plan.look && d.plan.look.letterbox ? 'полосы 2.35:1' : 'без полос';
+  const gr = d.plan.look && d.plan.look.grain ? 'зерно' : 'без зерна';
+  const wm = d.plan.look && d.plan.look.warm ? 'тёплый цвет' : 'без цветокора';
+  $('planSummary').textContent = 'Кадров: ' + rows.length + ' · стиль: ' + tr + ', ' + gr + ', ' + wm +
+      (d.has_music ? ' · музыка: да' : ' · музыка: нет');
+
+  // столбики длительностей
+  const maxLen = Math.max.apply(null, rows.map(r => r.len).concat([1]));
+  $('bars').innerHTML = rows.map(r => '<div title="' + fmtSec(r.len) + ' с" style="height:' +
+      Math.max(8, Math.round(64 * r.len / maxLen)) + 'px"></div>').join('');
+
+  $('rows').innerHTML = rows.map(r => {
+    const add = [];
+    if (r.speed !== 1) add.push('замедление ×' + r.speed);
+    if (r.zoom) add.push('медленный зум');
+    if (r.brighten) add.push('поднять яркость');
+    return '<tr><td>' + r.n + '</td><td>' + esc(r.clip) + '</td>' +
+      '<td class="num">' + fmtSec(r.from) + '–' + fmtSec(r.to) + '</td>' +
+      '<td class="num">' + fmtSec(r.len) + ' с</td>' +
+      '<td>' + esc(r.transition) + '</td><td>' + esc(add.join(', ') || '—') + '</td></tr>';
+  }).join('');
+
+  $('totalLine').textContent = 'Итого: ' + fmtSec(d.total) + ' с';
+  $('notes').innerHTML = (d.comments || []).map(c => '<li>' + esc(c) + '</li>').join('');
+  $('planJson').value = JSON.stringify(d.plan, null, 2);
+  $('renderStatus').textContent = '';
+  $('renderError').innerHTML = '';
+  $('planCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+
+// ---- сборка ----
+$('btnRender').onclick = async () => {
+  $('renderError').innerHTML = '';
+  let plan;
+  try { plan = JSON.parse($('planJson').value); }
+  catch(e) { $('renderError').innerHTML = '<div class="err">JSON с ошибкой: ' + esc(e.message) + '</div>'; return; }
+  $('btnRender').disabled = true;
+  $('renderStatus').textContent = 'Отправляю…';
+  try {
+    const r = await fetch('/api/render', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ plan }) });
+    const d = await r.json();
+    if (!r.ok) throw new Error(d.error || 'Ошибка');
+    poll(d.job_id);
+  } catch(e) {
+    $('btnRender').disabled = false;
+    $('renderError').innerHTML = '<div class="err">' + esc(e.message) + '</div>';
+  }
+};
+
+async function poll(jobId){
+  const t0 = Date.now();
+  while (true){
+    await new Promise(res => setTimeout(res, 1500));
+    let d;
+    try {
+      const r = await fetch('/api/status/' + jobId);
+      d = await r.json();
+    } catch(e) { continue; }
+    const sec = Math.round((Date.now() - t0) / 1000);
+    $('renderStatus').textContent = (d.message || 'Собираю…') + ' (' + sec + ' с)';
+    if (d.state === 'done'){
+      $('btnRender').disabled = false;
+      $('renderStatus').textContent = 'Готово за ' + sec + ' с';
+      const v = $('resultVideo');
+      v.src = d.out + '?t=' + Date.now();
+      $('downloadLink').href = d.out;
+      $('resultInfo').innerHTML = 'Ролик: 1080×1920, ' + fmtSec(d.seconds) + ' с.<br>Можно скачать и залить в VK Клипы / Reels.<br>' +
+        '<span class="muted">Не понравилось? Поправь JSON листа выше и нажми «Собрать ролик» ещё раз — пересборка 1–2 минуты.</span>';
+      $('resultCard').classList.remove('hidden');
+      $('resultCard').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      return;
+    }
+    if (d.state === 'error'){
+      $('btnRender').disabled = false;
+      $('renderStatus').textContent = '';
+      $('renderError').innerHTML = '<div class="err">' + esc(d.error || 'Ошибка сборки') + '</div>';
+      return;
+    }
+  }
+}
+
+syncButtons();
+</script>
+</body>
+</html>
