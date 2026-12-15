@@ -1,0 +1,104 @@
+{
+  "title": "Новый год, как в кино (демо)",
+  "size": [
+    1080,
+    1920
+  ],
+  "fps": 30,
+  "look": {
+    "warm": 0.7,
+    "letterbox": 2.35,
+    "grain": 5,
+    "vignette": 10,
+    "brighten": 0.6
+  },
+  "clips": [
+    {
+      "id": "1",
+      "file": "klip1-елка.mp4",
+      "volume": 1.0
+    },
+    {
+      "id": "2",
+      "file": "klip2-подарок.mp4",
+      "volume": 1.0
+    },
+    {
+      "id": "3",
+      "file": "klip3-снег.mp4",
+      "volume": 1.0,
+      "brighten": 0.8
+    }
+  ],
+  "shots": [
+    {
+      "id": "1",
+      "start": 4,
+      "end": 6,
+      "transition": {
+        "type": "cut"
+      }
+    },
+    {
+      "id": "1",
+      "start": 7,
+      "end": 12,
+      "transition": {
+        "type": "fade",
+        "dur": 0.5
+      }
+    },
+    {
+      "id": "2",
+      "start": 1,
+      "end": 6,
+      "speed": 0.8,
+      "zoom": 0.03,
+      "transition": {
+        "type": "flash",
+        "dur": 0.2
+      }
+    },
+    {
+      "id": "1",
+      "start": 14,
+      "end": 16,
+      "transition": {
+        "type": "fade",
+        "dur": 0.5
+      }
+    },
+    {
+      "id": "3",
+      "start": 0,
+      "end": 6,
+      "speed": 0.9,
+      "zoom": 0.03,
+      "brighten": 0.9
+    }
+  ],
+  "texts": [
+    {
+      "text": "Так начинается наш Новый год",
+      "from": 0.2,
+      "to": 2.0,
+      "pos": "bottom",
+      "size": 58
+    },
+    {
+      "text": "Самый главный подарок — быть вместе",
+      "from": 8.6,
+      "to": 13.0,
+      "pos": "bottom",
+      "size": 54
+    },
+    {
+      "text": "С Новым годом!",
+      "from": 16.6,
+      "to": 19.6,
+      "pos": "center",
+      "size": 96
+    }
+  ],
+  "music": {}
+}
