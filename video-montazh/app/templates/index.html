@@ -62,6 +62,9 @@
   .result { display:flex; gap:18px; flex-wrap:wrap; align-items:flex-start; }
   .total { font-weight:700; margin-top:8px; }
   .hidden { display:none !important; }
+  .ai-box { border:1px solid var(--line); border-radius:12px; padding:12px 14px; margin-top:14px; background:#fcfbf8; }
+  .ai-head { display:flex; align-items:center; flex-wrap:wrap; gap:6px; }
+  .ai-box input[type=text], .ai-box input[type=password], .ai-box textarea { font-size:14px; }
   a.dl { color:var(--acc); font-weight:600; }
 </style>
 </head>
@@ -131,6 +134,32 @@
       <label><input type="checkbox" id="optGrain" checked> зерно</label>
       <label><input type="checkbox" id="optZoom" checked> медленный зум</label>
       <label><input type="checkbox" id="optWarm" checked> тёплый цвет</label>
+    </div>
+    <div class="ai-box">
+      <div class="ai-head">
+        <b>Кто придумывает монтажный лист</b>
+        <select id="engine" style="width:auto; margin-left:8px">
+          <option value="rules" selected>Правила (встроенный «режиссёр», без интернета)</option>
+          <option value="ai">Нейросеть (OpenAI-совместимый API)</option>
+        </select>
+      </div>
+      <div class="muted" id="engineNote">Правила работают сразу и бесплатно: берут по куску из каждого клипа, ставят переходы и титры.</div>
+      <div id="aiFields" class="hidden">
+        <div class="muted" style="margin:6px 0 2px">Подойдёт любой сервис с OpenAI-совместимым API: OpenAI, OpenRouter, DeepSeek, Groq, Mistral, GigaChat, локальная модель (Ollama/LM Studio). Ключ хранится только в твоём браузере.</div>
+        <div class="field"><label>Адрес API (base URL)</label>
+          <input type="text" id="aiBase" placeholder="https://api.openai.com/v1" autocomplete="off"></div>
+        <div class="row">
+          <div class="field" style="flex:1"><label>Модель</label>
+            <input type="text" id="aiModel" placeholder="gpt-4o-mini / deepseek-chat / glm-4-flash" autocomplete="off"></div>
+          <div class="field" style="flex:1"><label>API-ключ</label>
+            <input type="password" id="aiKey" placeholder="sk-…" autocomplete="off"></div>
+        </div>
+        <div class="checks"><label><input type="checkbox" id="aiSave" checked> запомнить в этом браузере</label></div>
+        <div class="field"><label>Описание клипов — что в кадре (это единственное, что «видит» нейросеть; можно по строке на клип по порядку)</label>
+          <textarea id="aiDesc" rows="3" placeholder="1: дети наряжают ёлку, смеются&#10;2: руки поправляют бант на подарке&#10;3: снег за окном, гирлянда в расфокусе"></textarea></div>
+        <div class="field"><label>Пожелания к ролику (необязательно)</label>
+          <input type="text" id="aiNotes" placeholder="например: начать со смеха, финал — снег, без полос" maxlength="200"></div>
+      </div>
     </div>
     <div style="margin-top:14px">
       <button class="primary" id="btnPlan" disabled>Получить монтажный лист</button>
@@ -246,6 +275,44 @@ function syncButtons(){
   $('dropHint').textContent = n ? 'клипов: ' + n + (state.audio ? ' · музыка есть' : ' · музыки пока нет') : 'несколько файлов сразу — это нормально';
 }
 
+// ---- нейросеть: показать поля, запомнить в браузере ----
+const AI_LS = 'rezhisser_ai';
+function showEngine(){
+  const isAi = $('engine').value === 'ai';
+  $('aiFields').classList.toggle('hidden', !isAi);
+  $('engineNote').textContent = isAi
+    ? 'Нейросеть прочитает описания клипов и придумает последовательность, переходы, замедление и титры. Нужен интернет и ключ.'
+    : 'Правила работают сразу и бесплатно: берут по куску из каждого клипа, ставят переходы и титры.';
+  $('btnPlan').textContent = isAi ? 'Получить монтажный лист от нейросети' : 'Получить монтажный лист';
+  if (isAi) hintAi();
+}
+function hintAi(){
+  if (!$('aiBase').value) { $('aiBase').placeholder = 'https://api.openai.com/v1  (или https://openrouter.ai/api/v1, https://api.deepseek.com, http://localhost:11434/v1)'; }
+  if (!$('aiModel').value) { $('aiModel').placeholder = 'gpt-4o-mini / deepseek-chat / llama3.1 (Ollama)'; }
+}
+function loadAi(){
+  try {
+    const s = JSON.parse(localStorage.getItem(AI_LS) || '{}');
+    $('engine').value = s.engine || 'rules';
+    $('aiBase').value = s.base || ''; $('aiModel').value = s.model || ''; $('aiKey').value = s.key || '';
+    $('aiDesc').value = s.desc || ''; $('aiNotes').value = s.notes || '';
+    $('aiSave').checked = s.save !== false;
+  } catch(e) {}
+}
+function saveAi(){
+  try {
+    if ($('aiSave').checked) localStorage.setItem(AI_LS, JSON.stringify({
+      engine: $('engine').value, base: $('aiBase').value.trim(), model: $('aiModel').value.trim(),
+      key: $('aiKey').value.trim(), desc: $('aiDesc').value, notes: $('aiNotes').value.trim(), save: true }));
+    else localStorage.removeItem(AI_LS);
+  } catch(e) {}
+}
+$('engine').onchange = () => { showEngine(); saveAi(); };
+['aiBase','aiModel','aiKey','aiDesc','aiNotes'].forEach(id => $(id).addEventListener('input', saveAi));
+$('aiSave').onchange = saveAi;
+$('aiNotes').addEventListener('input', saveAi);
+loadAi(); showEngine();
+
 // чипы стиля
 document.querySelectorAll('#styleChips .chip').forEach(ch => {
   ch.onclick = () => {
@@ -255,14 +322,25 @@ document.querySelectorAll('#styleChips .chip').forEach(ch => {
 });
 
 function getGoal(){
-  return {
+  const g = {
     title: (state.videos[0] ? state.videos[0].title : 'Ролик'),
     duration: parseFloat($('duration').value),
     style: document.querySelector('input[name=style]:checked').value,
     mood: $('mood').value,
     hook_text: $('hookText').value.trim(),
-    final_text: $('finalText').value.trim()
+    final_text: $('finalText').value.trim(),
+    engine: $('engine').value
   };
+  if (g.engine === 'ai') {
+    g.ai_base_url = $('aiBase').value.trim();
+    g.ai_api_key = $('aiKey').value.trim();
+    g.ai_model = $('aiModel').value.trim();
+    g.notes = $('aiNotes').value.trim();
+    // описания: строка N соответствует N-му загруженному клипу
+    const lines = $('aiDesc').value.split('\n').map(x => x.replace(/^\s*\d+\s*[:.)-]\s*/, '').trim());
+    g.descriptions = state.videos.map((v, i) => lines[i] || '');
+  }
+  return g;
 }
 function getOptions(){
   return {
@@ -276,15 +354,23 @@ function getOptions(){
 // ---- монтажный лист ----
 $('btnPlan').onclick = async () => {
   $('planError').innerHTML = '';
-  const files = state.videos.map(v => ({ id: v.id, kind: 'video' }));
+  const goal = getGoal();
+  const files = state.videos.map((v, i) => ({ id: v.id, kind: 'video',
+      desc: goal.engine === 'ai' ? ((goal.descriptions || [])[i] || '') : undefined }));
   if (state.audio) files.push({ id: state.audio.id, kind: 'audio' });
+  if (goal.engine === 'ai') {
+    if (!goal.ai_base_url || !goal.ai_model) { $('planError').innerHTML = '<div class="err">Заполни адрес API и модель нейросети.</div>'; return; }
+    $('btnPlan').disabled = true; $('btnPlan').textContent = 'Нейросеть думает…';
+  }
   try {
     const r = await fetch('/api/plan', { method:'POST', headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({ files, goal: getGoal(), options: getOptions() }) });
+      body: JSON.stringify({ files, goal, options: getOptions() }) });
     const d = await r.json();
     if (!r.ok) throw new Error(d.error || 'Не получилось составить лист');
+    saveAi();
     showPlan(d);
   } catch(e) { $('planError').innerHTML = '<div class="err">' + esc(e.message) + '</div>'; }
+  finally { $('btnPlan').disabled = false; showEngine(); }
 };
 
 function showPlan(d){
@@ -295,7 +381,8 @@ function showPlan(d){
   const tr = d.plan.look && d.plan.look.letterbox ? 'полосы 2.35:1' : 'без полос';
   const gr = d.plan.look && d.plan.look.grain ? 'зерно' : 'без зерна';
   const wm = d.plan.look && d.plan.look.warm ? 'тёплый цвет' : 'без цветокора';
-  $('planSummary').textContent = 'Кадров: ' + rows.length + ' · стиль: ' + tr + ', ' + gr + ', ' + wm +
+  const eng = d.engine === 'ai' ? ('монтажный лист: нейросеть' + (d.model ? ' (' + d.model + ')' : '')) : 'монтажный лист: правила';
+  $('planSummary').textContent = 'Кадров: ' + rows.length + ' · ' + eng + ' · стиль: ' + tr + ', ' + gr + ', ' + wm +
       (d.has_music ? ' · музыка: да' : ' · музыка: нет');
 
   // столбики длительностей

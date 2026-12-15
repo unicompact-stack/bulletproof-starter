@@ -9,9 +9,9 @@
 
 - **Приложение «ИИ-режиссёр» (веб, запущено в песочнице на порту 7860):** загрузил клипы →
   монтажный лист → готовый ролик. Код и инструкция: [`app/README.md`](app/README.md)
-- **Два пути (песочница vs VS Code) — сравнение и шаги:** [`DVA-PUTI.md`](DVA-PUTI.md)
+- **Два пути (песочница vs у себя на ПК — ZCode / VS Code) — сравнение и шаги:** [`DVA-PUTI.md`](DVA-PUTI.md)
 - **Собрать ролик прямо здесь, через меня:** [`START-ZDES.md`](START-ZDES.md)
-- **Настроить у себя в VS Code:** [`START-TUT.md`](START-TUT.md)
+- **Настроить у себя в ZCode (или VS Code):** [`START-TUT.md`](START-TUT.md)
 - **Сборщик и его поля:** [`sborka/README.md`](sborka/README.md) · демо-ролик: [`sborka/demo/gotovyi-rolik.mp4`](sborka/demo/gotovyi-rolik.mp4)
 
 ## Что здесь
