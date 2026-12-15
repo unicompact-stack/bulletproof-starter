@@ -16,6 +16,11 @@
   video-use 32k★, Concat 27k★…), клоны OpusClip (OpenShorts 10k★…), бит-синхронный монтаж
   (beat-synced-edit, BeatSync-Engine, montage-ai…), генерация проектов CapCut (pyJianYingDraft),
   русскоязычные (trans-subtitles, stt-ru, GigaAM). Плюс обновлённый вердикт и «что попробовать за вечер».
+- [`research/2026-12-15-agentnye-videoredaktory-podrobno.md`](research/2026-12-15-agentnye-videoredaktory-podrobno.md) —
+  **разбор 9 агентных видеоредакторов по проектам**: HyperFrames, OpenMontage, video-use, Concat,
+  ffmpeg-skill, OpenFilm, OpenChatCut, Pireel, FireRed-OpenStoryline. Что умеет, сколько стоит,
+  нужен ли программист, лицензии, подходит ли под «3 телефонных клипа → ролик»; сводная таблица
+  и «что попробовать первым за 15 минут».
 - [`prompt-rezhisser.md`](prompt-rezhisser.md) — **промпт «ИИ-режиссёр»**: копируешь в любой чат с ИИ,
   описываешь свои телефонные клипы словами — получаешь монтажный лист (сценарий и последовательность,
   переходы, музыка, хук, стилистика «как в кино», тексты, пошаговая сборка в CapCut).
